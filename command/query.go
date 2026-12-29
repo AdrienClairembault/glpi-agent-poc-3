@@ -1,6 +1,9 @@
 package command
 
-import "fmt"
+import (
+	"fmt"
+	"io"
+)
 
 // Query is the command that runs a SQL query.
 type Query struct{}
@@ -23,18 +26,18 @@ func (q Query) Usage() string {
 	return "<sql>"
 }
 
-func (q Query) ExecuteCLI(args []string) error {
+func (q Query) ExecuteCLI(args []string, out io.Writer) error {
 	params, err := parseQueryParameters(args)
 	if err != nil {
 		return err
 	}
 
-	return q.Execute(params)
+	return q.Execute(params, out)
 }
 
 // Execute runs the query described by params.
-func (q Query) Execute(params QueryParameters) error {
-	fmt.Printf("Executing query: %s\n", params.SQL)
+func (q Query) Execute(params QueryParameters, out io.Writer) error {
+	fmt.Fprintf(out, "Executing query: %s\n", params.SQL)
 	return nil
 }
 

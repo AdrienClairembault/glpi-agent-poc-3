@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,47 +16,48 @@ type Command interface {
 	// Key returns the name used to select the command on the command line.
 	Key() string
 
-	// Description returns a short summary of what the comman does.
+	// Description returns a short summary of what the command does.
 	Description() string
 
 	// Usage returns the arguments the command expects.
 	Usage() string
 
 	// ExecuteCLI parses args and runs the command.
-	ExecuteCLI(args []string) error
+	ExecuteCLI(args []string, out io.Writer) error
 }
 
 func main() {
-	cmds := []Command{command.Query{}}
-
-	if len(os.Args) > 1 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
-		usage := getHelpMessage(cmds)
-		fmt.Print(usage)
-		os.Exit(0)
-	}
-
-	if len(os.Args) < 2 {
-		exitWithError(errors.New("no command specified"))
-	}
-
-	cmd, err := findCommand(cmds, os.Args[1])
-	if err != nil {
-		exitWithError(err)
-	}
-
-	if err := cmd.ExecuteCLI(os.Args[2:]); err != nil {
-		exitWithError(err)
+	// Use a "run function" pattern so that the main function can be easily
+	// tested indirectly through the "run" function
+	if err := run(os.Args, os.Stdout); err != nil {
+		fmt.Fprintf(os.Stderr, "An error occurred: %s\n", err)
+		os.Exit(1)
 	}
 }
 
-// exitWithError prints err to stderr and ends the program with status 1.
-func exitWithError(err error) {
-	fmt.Fprintf(os.Stderr, "An error occurred: %s\n", err)
-	os.Exit(1)
+func run(args []string, out io.Writer) error {
+	cmds := []Command{command.Query{}}
+
+	if len(args) > 1 && (args[1] == "-h" || args[1] == "--help") {
+		usage := getHelpMessage(filepath.Base(args[0]), cmds)
+		fmt.Fprint(out, usage)
+		return nil
+	}
+
+	if len(args) < 2 {
+		return errors.New("no command specified")
+	}
+
+	cmd, err := findCommand(cmds, args[1])
+	if err != nil {
+		return err
+	}
+
+	return cmd.ExecuteCLI(args[2:], out)
 }
 
 // getHelpMessage returns the help text, with one line per command.
-func getHelpMessage(cmds []Command) string {
+func getHelpMessage(program string, cmds []Command) string {
 	var usage strings.Builder
 	usage.WriteString("Possible usages:\n")
 	for _, cmd := range cmds {
@@ -63,7 +65,7 @@ func getHelpMessage(cmds []Command) string {
 			&usage,
 			"- %s: %s %s %s\n",
 			cmd.Description(),
-			filepath.Base(os.Args[0]),
+			program,
 			cmd.Key(),
 			cmd.Usage(),
 		)
