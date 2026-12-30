@@ -65,14 +65,14 @@ func TestQuery_Execute(t *testing.T) {
 		{
 			name:    "Execute a query",
 			query:   Query{SQL: "SELECT 1"},
-			wantOut: "Executing query: SELECT 1\n",
+			wantOut: "+---+\n| 1 |\n+---+\n| 1 |\n+---+\n",
 			wantErr: "",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
-			gotErr := tt.query.Execute(&out)
+			gotErr := tt.query.Execute(t.Context(), &out)
 
 			if gotErr == nil {
 				if tt.wantErr != "" {

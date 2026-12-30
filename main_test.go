@@ -44,13 +44,13 @@ func TestRun(t *testing.T) {
 		{
 			name:    "command with valid parameters",
 			args:    []string{"glpi-agent", "query", "select 1"},
-			wantOut: "Executing query: select 1\n",
+			wantOut: "+---+\n| 1 |\n+---+\n| 1 |\n+---+\n",
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var out bytes.Buffer
-			gotErr := run(tt.args, &out)
+			gotErr := run(t.Context(), tt.args, &out)
 
 			if gotErr == nil {
 				if tt.wantErr != "" {

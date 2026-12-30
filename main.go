@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -26,20 +27,20 @@ type Command interface {
 	ParseArgs(args []string) error
 
 	// Execute runs the command.
-	Execute(out io.Writer) error
+	Execute(ctx context.Context, out io.Writer) error
 }
 
 func main() {
 	// Use a "run function" pattern so that the main function can be tested
 	// indirectly through the "run" function without having to worry about
 	// dependencies on os.Args and os.Stdout.
-	if err := run(os.Args, os.Stdout); err != nil {
+	if err := run(context.Background(), os.Args, os.Stdout); err != nil {
 		fmt.Fprintf(os.Stderr, "An error occurred: %s\n", err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string, out io.Writer) error {
+func run(ctx context.Context, args []string, out io.Writer) error {
 	cmds := []Command{&command.Query{}}
 
 	if len(args) > 1 && (args[1] == "-h" || args[1] == "--help") {
@@ -57,7 +58,7 @@ func run(args []string, out io.Writer) error {
 		return err
 	}
 
-	return executeCommand(cmd, args[2:], out)
+	return executeCommand(ctx, cmd, args[2:], out)
 }
 
 // getHelpMessage returns the help text, with one line per command.
@@ -89,10 +90,15 @@ func findCommand(cmds []Command, key string) (Command, error) {
 	return nil, fmt.Errorf("command not found: %q", key)
 }
 
-func executeCommand(cmd Command, args []string, out io.Writer) error {
+func executeCommand(
+	ctx context.Context,
+	cmd Command,
+	args []string,
+	out io.Writer,
+) error {
 	if err := cmd.ParseArgs(args); err != nil {
 		return err
 	}
 
-	return cmd.Execute(out)
+	return cmd.Execute(ctx, out)
 }

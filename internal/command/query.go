@@ -1,8 +1,11 @@
 package command
 
 import (
+	"context"
 	"fmt"
 	"io"
+
+	"github.com/AdrienClairembault/glpi-agent-poc-3/internal/osquery"
 )
 
 // Query is the command that runs a SQL query.
@@ -34,8 +37,14 @@ func (q *Query) ParseArgs(args []string) error {
 }
 
 // Execute runs the SQL query and writes the result to out.
-func (q *Query) Execute(out io.Writer) error {
-	fmt.Fprintf(out, "Executing query: %s\n", q.SQL)
-	// TODO: execute the query and output the result (not done yet).
-	return nil
+func (q *Query) Execute(ctx context.Context, out io.Writer) error {
+	client := osquery.NewClient()
+
+	result, err := client.Run(ctx, q.SQL)
+	if err != nil {
+		return err
+	}
+
+	_, err = fmt.Fprint(out, result)
+	return err
 }
